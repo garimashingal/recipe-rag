@@ -65,7 +65,7 @@ export async function POST(request) {
       embedding: vectors[idx],
     }));
 
-    const totalInDb = upsertBookChunks(fileName, records);
+    const totalInDb = await upsertBookChunks(fileName, records);
 
     return Response.json({
       fileName,
