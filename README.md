@@ -1,4 +1,4 @@
-# Recipe RAG
+# Personal Recipe & Pantry Assistant
 
 Recipe RAG is a personal recipe and pantry assistant that searches your own uploaded cookbooks and returns grounded recommendations. It uses Google Gemini embeddings and Supabase pgvector to retrieve relevant recipe sections, then Gemini generates an answer using only that retrieved context.
 
