@@ -51,6 +51,27 @@ export default function LoginPage() {
     }
   }
 
+  async function handleGoogleSignIn() {
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        setMessage({ ok: false, text: error.message });
+        setLoading(false);
+      }
+    } catch (error) {
+      setError(error.message);
+      setLoading(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-sm px-6 py-20 text-slate-900">
       <h1 className="text-2xl font-bold">
@@ -101,18 +122,35 @@ export default function LoginPage() {
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={() => {
-          setMode(mode === "signin" ? "signup" : "signin");
-          setMessage(null);
-        }}
-        className="mt-6 text-xs font-medium text-sky-700 hover:underline"
-      >
-        {mode === "signin"
-          ? "Need an account? Sign up"
-          : "Already have an account? Sign in"}
-      </button>
+      <section>
+        <button
+          type="button"
+          onClick={() => {
+            setMode(mode === "signin" ? "signup" : "signin");
+            setMessage(null);
+          }}
+          className="mt-6 text-xs font-medium text-sky-700 hover:underline"
+        >
+          {mode === "signin"
+            ? "Need an account? Sign up"
+            : "Already have an account? Sign in"}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Continue with Google
+        </button>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+          <hr className="flex-1 border-slate-200" />
+          <span>or use email</span>
+          <hr className="flex-1 border-slate-200" />
+        </div>
+      </section>
     </main>
   );
 }
