@@ -27,7 +27,7 @@ export default function RecipeBookUpload() {
 
       setStatus({
         ok: true,
-        message: `Added ${data.chunksAdded} recipe sections from "${data.fileName}" (${data.totalRecords} total in database).`,
+        message: `Added ${data.chunksAdded} recipe sections from "${data.fileName}".`,
       });
     } catch (err) {
       setStatus({ ok: false, message: err.message });
