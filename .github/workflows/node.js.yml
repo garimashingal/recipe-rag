@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-
+    environment: "Deployment"
     runs-on: ubuntu-latest
 
     strategy:
