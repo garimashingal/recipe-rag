@@ -1,11 +1,27 @@
 import { extractText, getDocumentProxy } from "unpdf";
 import { chunkPages } from "@/lib/chunker";
 import { embedBatch, upsertBookChunks } from "@/lib/rag";
+import { createClient } from "@/lib/supabase/server";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export async function POST(request) {
   try {
+    const supabase = await createClient();
+    if (!supabase) {
+      return Response.json(
+        { error: "Supabase client not initialized." },
+        { status: 500 },
+      );
+    }
+
+    const {
+      data: { user },
+    } = await supabase?.auth?.getUser();
+    if (!user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -54,23 +70,37 @@ export async function POST(request) {
     // Generate embeddings in batches of 50 chunks
     const vectors = await embedBatch(chunks.map((c) => c.content));
 
+    // const bookLabel = fileName.replace(/\.(pdf|md|txt)$/i, "");
+    // const records = chunks.map((chunk, idx) => ({
+    //   id: `${fileName}#chunk-${idx + 1}`,
+    //   source: fileName,
+    //   title: lowerName.endsWith(".pdf")
+    //     ? `${bookLabel} (p. ${chunk.page})`
+    //     : bookLabel,
+    //   content: chunk.content,
+    //   embedding: vectors[idx],
+    // }));
+
     const bookLabel = fileName.replace(/\.(pdf|md|txt)$/i, "");
     const records = chunks.map((chunk, idx) => ({
-      id: `${fileName}#chunk-${idx + 1}`,
-      source: fileName,
       title: lowerName.endsWith(".pdf")
         ? `${bookLabel} (p. ${chunk.page})`
         : bookLabel,
       content: chunk.content,
       embedding: vectors[idx],
     }));
-
-    const totalInDb = await upsertBookChunks(fileName, records);
+    const book = await upsertBookChunks(
+      supabase,
+      user.id,
+      fileName,
+      bookLabel,
+      records,
+    );
 
     return Response.json({
+      book,
       fileName,
       chunksAdded: records.length,
-      totalRecords: totalInDb,
     });
   } catch (error) {
     console.error("Upload error:", error);

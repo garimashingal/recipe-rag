@@ -1,103 +1,18 @@
 // import fs from "node:fs";
 // import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
-import { createClient } from "@supabase/supabase-js";
+//import { createClient } from "@supabase/supabase-js";
 
 export const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-// const EMBEDDINGS_PATH = path.join(process.cwd(), "data", "embeddings.json");
+// export async function loadRecipes() {
+//   const { data, error } = await getSupabaseClient()
+//     .from("recipes")
+//     .select("id, source, title, content")
+//     .order("created_at", { ascending: false });
 
-let supabaseClient;
-
-function getSupabaseClient() {
-  if (supabaseClient) return supabaseClient;
-
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl) {
-    throw new Error("Missing SUPABASE_URL.");
-  }
-
-  if (!supabaseKey) {
-    throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY.");
-  }
-
-  supabaseClient = createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false },
-  });
-  return supabaseClient;
-}
-
-export async function loadRecipes() {
-  const { data, error } = await getSupabaseClient()
-    .from("recipes")
-    .select("id, source, title, content")
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(`Failed to load recipes: ${error.message}`);
-  return data ?? [];
-}
-
-export async function upsertBookChunks(sourceName, newRecords) {
-  // 1. Replace old chunks if the same book is uploaded again
-  const { error: deleteError } = await getSupabaseClient()
-    .from("recipes")
-    .delete()
-    .eq("source", sourceName);
-
-  if (deleteError) {
-    throw new Error(`Failed to clear old chunks: ${deleteError.message}`);
-  }
-
-  // 2. Insert in batches of 100 so large cookbooks stay under request payload limits
-  const rows = newRecords.map((record) => ({
-    id: record.id,
-    source: record.source ?? sourceName,
-    title: record.title,
-    content: record.content,
-    embedding: JSON.stringify(record.embedding),
-  }));
-
-  const insertBatchSize = 100;
-  for (let i = 0; i < rows.length; i += insertBatchSize) {
-    const batch = rows.slice(i, i + insertBatchSize);
-    const { error: insertError } = await getSupabaseClient()
-      .from("recipes")
-      .insert(batch);
-
-    if (insertError) {
-      throw new Error(`Failed to insert chunks: ${insertError.message}`);
-    }
-  }
-
-  // 3. Return the updated total count for the upload UI status message
-  const { count, error: countError } = await getSupabaseClient()
-    .from("recipes")
-    .select("id", { count: "exact", head: true });
-
-  if (countError) {
-    throw new Error(`Failed to count recipes: ${countError.message}`);
-  }
-
-  return count ?? rows.length;
-}
-
-// export function loadRecipes() {
-//   if (!fs.existsSync(EMBEDDINGS_PATH)) return [];
-//   const raw = fs.readFileSync(EMBEDDINGS_PATH, "utf-8");
-//   return JSON.parse(raw);
-// }
-
-// export function upsertBookChunks(sourceName, newRecords) {
-//   const existing = loadRecipes();
-//   // Replace old chunks if the same book is uploaded again
-//   const withoutOld = existing.filter((item) => item.source !== sourceName);
-//   const updated = [...withoutOld, ...newRecords];
-
-//   fs.mkdirSync(path.dirname(EMBEDDINGS_PATH), { recursive: true });
-//   fs.writeFileSync(EMBEDDINGS_PATH, JSON.stringify(updated, null, 2));
-//   return updated.length;
+//   if (error) throw new Error(`Failed to load recipes: ${error.message}`);
+//   return data ?? [];
 // }
 
 export async function embedText(text) {
@@ -123,6 +38,78 @@ export async function embedBatch(texts, batchSize = 50) {
   return vectors;
 }
 
+export async function listUserBooks(supabase) {
+  const { data, error } = await supabase
+    .from("recipe_books")
+    .select("id, title, source, chunk_count, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(`Failed to list books: ${error.message}`);
+  return data ?? [];
+}
+
+export async function deleteUserBook(supabase, bookId) {
+  const { error } = await supabase
+    .from("recipe_books")
+    .delete()
+    .eq("id", bookId);
+  if (error) throw new Error(`Failed to delete book: ${error.message}`);
+}
+
+export async function upsertBookChunks(
+  supabase,
+  userId,
+  sourceName,
+  bookTitle,
+  newRecords,
+) {
+  // 1. Replace old chunks if the same book is uploaded again
+  const { error: deleteError } = await supabase
+    .from("recipe_books")
+    .delete()
+    .eq("user_id", userId)
+    .eq("source", sourceName);
+
+  if (deleteError) {
+    throw new Error(`Failed to clear old chunks: ${deleteError.message}`);
+  }
+
+  // 2. Create the parent book record
+  const { data: book, error: bookError } = await supabase
+    .from("recipe_books")
+    .insert({
+      user_id: userId,
+      source: sourceName,
+      title: bookTitle,
+      chunk_count: newRecords.length,
+    })
+    .select("id, title, source, chunk_count")
+    .single();
+
+  if (bookError) throw new Error(`Failed to save book: ${bookError.message}`);
+
+  // 3. Insert in batches of 100 so large cookbooks stay under request payload limits
+  const rows = newRecords.map((record) => ({
+    user_id: userId,
+    book_id: book.id,
+    title: record.title,
+    content: record.content,
+    embedding: JSON.stringify(record.embedding),
+  }));
+
+  const insertBatchSize = 100;
+  for (let i = 0; i < rows.length; i += insertBatchSize) {
+    const batch = rows.slice(i, i + insertBatchSize);
+    const { error: insertError } = await supabase.from("recipes").insert(batch);
+
+    if (insertError) {
+      throw new Error(`Failed to insert chunks: ${insertError.message}`);
+    }
+  }
+
+  return book;
+}
+
 function cosineSimilarity(vecA, vecB) {
   let dot = 0;
   let normA = 0;
@@ -138,12 +125,14 @@ function cosineSimilarity(vecA, vecB) {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-export async function searchRecipes(query, topK = 5) {
+export async function searchRecipes(supabase, query, bookIds = [], topK = 5) {
+  // console.log("Searching recipes with query:", query, "and bookIds:", bookIds);
   const queryEmbedding = await embedText(query);
 
-  const { data, error } = await getSupabaseClient().rpc("match_recipes", {
+  const { data, error } = await supabase.rpc("match_recipes", {
     query_embedding: JSON.stringify(queryEmbedding),
     match_count: topK,
+    filter_book_ids: bookIds.length > 0 ? bookIds : null,
   });
 
   if (error) {
@@ -152,27 +141,9 @@ export async function searchRecipes(query, topK = 5) {
 
   return (data ?? []).map((recipe) => ({
     id: recipe.id,
+    book_id: recipe.book_id,
     title: recipe.title,
     content: recipe.content,
     score: recipe.score,
   }));
 }
-
-// export async function searchRecipes(query, topK = 5) {
-//   const recipes = loadRecipes();
-//   if (recipes.length === 0) return [];
-
-//   // const raw = fs.readFileSync(EMBEDDINGS_PATH, "utf-8");
-//   // const recipes = JSON.parse(raw);
-//   const queryEmbedding = await embedText(query);
-
-//   return recipes
-//     .map((recipe) => ({
-//       id: recipe.id,
-//       title: recipe.title,
-//       content: recipe.content,
-//       score: cosineSimilarity(queryEmbedding, recipe.embedding),
-//     }))
-//     .sort((a, b) => b.score - a.score)
-//     .slice(0, topK);
-// }

@@ -1,16 +1,25 @@
 import { ai, searchRecipes } from "@/lib/rag";
+import { createClient } from "@/lib/supabase/server";
 
-export async function POST(req) {
+export async function POST(request) {
   try {
-    const { question } = await req.json();
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    console.log("Received question:", question);
+    if (!user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { question, bookIds = [] } = await request.json();
+
     if (!question || !question.trim()) {
       return Response.json({ error: "Question is required." }, { status: 400 });
     }
 
     // 1. RETRIEVE the top 3 closest recipes
-    const matches = await searchRecipes(question);
+    const matches = await searchRecipes(supabase, question, bookIds);
 
     const contextBlock = matches
       .map(
@@ -36,7 +45,7 @@ ${question}`;
 
     // 3. GENERATE with streaming
     const geminiStream = await ai.models.generateContentStream({
-      model: "gemini-3.5-flash",
+      model: "gemini-helium",
       contents: [{ role: "user", parts: [{ text: prompt }] }],
     });
 
