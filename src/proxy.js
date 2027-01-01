@@ -45,15 +45,17 @@ export const proxy = async (request) => {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isAuthPage = pathname.startsWith("/login");
+
+  const isAuthRoute =
+    pathname.startsWith("/login") || pathname.startsWith("/auth");
   const isApiRoute = pathname.startsWith("/api");
 
   // Protect UI pages; API routes handle their own 401 JSON responses
-  if (!user && !isAuthPage && !isApiRoute) {
+  if (!user && !isAuthRoute && !isApiRoute) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (user && isAuthPage) {
+  if (user && isAuthRoute) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
