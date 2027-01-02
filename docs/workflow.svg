@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title description">
+  <title id="title">Personal Recipe Assistant — system workflow</title>
+  <desc id="description">A visual diagram of login, recipe book upload and indexing, recipe question answering, and Supabase database storage.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0284c7"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .title { font-size: 34px; font-weight: 700; }
+      .subtitle { font-size: 17px; fill: #475569; }
+      .section { font-size: 20px; font-weight: 700; fill: #334155; }
+      .label { font-size: 17px; font-weight: 700; }
+      .detail { font-size: 14px; fill: #475569; }
+      .small { font-size: 13px; fill: #475569; }
+      .card { stroke-width: 2; rx: 16; }
+      .connector { fill: none; stroke: #64748b; stroke-width: 2.5; marker-end: url(#arrow); }
+      .blue-connector { fill: none; stroke: #0284c7; stroke-width: 2.5; marker-end: url(#arrow-blue); }
+      .dashed { stroke-dasharray: 8 7; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1120" fill="#f8fafc"/>
+  <text x="64" y="58" class="title">Personal Recipe &amp; Pantry Assistant</text>
+  <text x="64" y="88" class="subtitle">From sign-in to private recipe search and grounded AI answers</text>
+
+  <!-- Authentication -->
+  <rect x="48" y="112" width="1504" height="208" rx="22" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="76" y="146" class="section">1. Sign in and reach the app</text>
+
+  <rect x="78" y="174" width="210" height="96" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="183" y="207" text-anchor="middle" class="label">Visitor</text>
+  <text x="183" y="233" text-anchor="middle" class="detail">Browser</text>
+  <text x="183" y="253" text-anchor="middle" class="detail">recipe assistant UI</text>
+
+  <rect x="365" y="174" width="250" height="96" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="490" y="205" text-anchor="middle" class="label">Login / Sign-up</text>
+  <text x="490" y="231" text-anchor="middle" class="detail">Email + password</text>
+  <text x="490" y="251" text-anchor="middle" class="detail">or Google OAuth</text>
+
+  <rect x="720" y="174" width="250" height="96" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="845" y="205" text-anchor="middle" class="label">Supabase Auth</text>
+  <text x="845" y="231" text-anchor="middle" class="detail">Verifies identity</text>
+  <text x="845" y="251" text-anchor="middle" class="detail">sets session cookies</text>
+
+  <rect x="1075" y="174" width="220" height="96" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="1185" y="205" text-anchor="middle" class="label">Next proxy</text>
+  <text x="1185" y="231" text-anchor="middle" class="detail">checks session</text>
+  <text x="1185" y="251" text-anchor="middle" class="detail">protects app pages</text>
+
+  <rect x="1370" y="174" width="150" height="96" class="card" fill="#dcfce7" stroke="#86efac"/>
+  <text x="1445" y="212" text-anchor="middle" class="label">Home</text>
+  <text x="1445" y="239" text-anchor="middle" class="detail">signed in</text>
+
+  <path d="M288 222H354" class="connector"/>
+  <path d="M615 222H709" class="connector"/>
+  <path d="M970 222H1064" class="connector"/>
+  <path d="M1295 222H1359" class="connector"/>
+  <text x="1024" y="208" text-anchor="middle" class="small">session</text>
+  <text x="1327" y="208" text-anchor="middle" class="small">valid</text>
+  <text x="1185" y="294" text-anchor="middle" class="small">No session → login · OAuth returns via /auth/callback</text>
+
+  <!-- Upload -->
+  <rect x="48" y="342" width="1504" height="250" rx="22" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="76" y="378" class="section">2. Upload and index a recipe book</text>
+
+  <rect x="78" y="416" width="205" height="104" class="card" fill="#ffffff" stroke="#86efac"/>
+  <text x="180" y="449" text-anchor="middle" class="label">Choose a file</text>
+  <text x="180" y="475" text-anchor="middle" class="detail">PDF · Markdown · TXT</text>
+  <text x="180" y="497" text-anchor="middle" class="detail">max 15 MB</text>
+
+  <rect x="340" y="416" width="220" height="104" class="card" fill="#ffffff" stroke="#86efac"/>
+  <text x="450" y="449" text-anchor="middle" class="label">POST /api/upload</text>
+  <text x="450" y="475" text-anchor="middle" class="detail">session + file checks</text>
+  <text x="450" y="497" text-anchor="middle" class="detail">rejects invalid input</text>
+
+  <rect x="620" y="416" width="220" height="104" class="card" fill="#ffffff" stroke="#86efac"/>
+  <text x="730" y="449" text-anchor="middle" class="label">Extract &amp; chunk</text>
+  <text x="730" y="475" text-anchor="middle" class="detail">PDF text extraction</text>
+  <text x="730" y="497" text-anchor="middle" class="detail">split into sections</text>
+
+  <rect x="900" y="416" width="220" height="104" class="card" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="1010" y="449" text-anchor="middle" class="label">Gemini embeddings</text>
+  <text x="1010" y="475" text-anchor="middle" class="detail">turn each chunk</text>
+  <text x="1010" y="497" text-anchor="middle" class="detail">into a vector</text>
+
+  <rect x="1180" y="416" width="330" height="104" class="card" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="1345" y="449" text-anchor="middle" class="label">Supabase PostgreSQL</text>
+  <text x="1345" y="475" text-anchor="middle" class="detail">recipe_books + recipes chunks</text>
+  <text x="1345" y="497" text-anchor="middle" class="detail">replace prior upload of same source</text>
+
+  <path d="M283 468H329" class="connector"/>
+  <path d="M560 468H609" class="connector"/>
+  <path d="M840 468H889" class="connector"/>
+  <path d="M1120 468H1169" class="connector"/>
+  <path d="M1345 520V557H180V530" class="blue-connector"/>
+  <text x="760" y="552" text-anchor="middle" class="small">saved book and chunk count shown in the app</text>
+
+  <!-- Chat -->
+  <rect x="48" y="614" width="1504" height="300" rx="22" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="76" y="650" class="section">3. Ask a recipe question and get a grounded answer</text>
+
+  <rect x="78" y="690" width="190" height="106" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="173" y="723" text-anchor="middle" class="label">Ask a question</text>
+  <text x="173" y="749" text-anchor="middle" class="detail">optional book filters</text>
+  <text x="173" y="771" text-anchor="middle" class="detail">selected by user</text>
+
+  <rect x="320" y="690" width="190" height="106" class="card" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="415" y="723" text-anchor="middle" class="label">POST /api/chat</text>
+  <text x="415" y="749" text-anchor="middle" class="detail">checks session</text>
+  <text x="415" y="771" text-anchor="middle" class="detail">validates question</text>
+
+  <rect x="562" y="690" width="190" height="106" class="card" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="657" y="723" text-anchor="middle" class="label">Embed question</text>
+  <text x="657" y="749" text-anchor="middle" class="detail">Gemini embedding</text>
+  <text x="657" y="771" text-anchor="middle" class="detail">query vector</text>
+
+  <rect x="804" y="690" width="230" height="106" class="card" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="919" y="723" text-anchor="middle" class="label">Vector search</text>
+  <text x="919" y="749" text-anchor="middle" class="detail">match_recipes RPC</text>
+  <text x="919" y="771" text-anchor="middle" class="detail">top chunks for this user</text>
+
+  <rect x="1086" y="690" width="200" height="106" class="card" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="1186" y="723" text-anchor="middle" class="label">Gemini generates</text>
+  <text x="1186" y="749" text-anchor="middle" class="detail">recipe context +</text>
+  <text x="1186" y="771" text-anchor="middle" class="detail">user's constraints</text>
+
+  <rect x="1338" y="690" width="182" height="106" class="card" fill="#dcfce7" stroke="#86efac"/>
+  <text x="1429" y="723" text-anchor="middle" class="label">Answer streams</text>
+  <text x="1429" y="749" text-anchor="middle" class="detail">text + source</text>
+  <text x="1429" y="771" text-anchor="middle" class="detail">recipe matches</text>
+
+  <path d="M268 743H309" class="connector"/>
+  <path d="M510 743H551" class="connector"/>
+  <path d="M752 743H793" class="connector"/>
+  <path d="M1034 743H1075" class="connector"/>
+  <path d="M1286 743H1327" class="connector"/>
+
+  <rect x="450" y="832" width="590" height="52" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <text x="745" y="854" text-anchor="middle" class="label">Supabase PostgreSQL · pgvector</text>
+  <text x="745" y="874" text-anchor="middle" class="small">RLS isolates users · optional book IDs narrow the search</text>
+  <path d="M919 796V821" class="connector"/>
+  <path d="M1040 858H1186V807" class="connector"/>
+
+  <!-- Supporting flows -->
+  <rect x="48" y="936" width="1504" height="142" rx="22" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="76" y="970" class="section">Also available</text>
+
+  <rect x="78" y="990" width="430" height="62" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="293" y="1016" text-anchor="middle" class="label">GET /api/books</text>
+  <text x="293" y="1038" text-anchor="middle" class="detail">load the signed-in user's recipe books</text>
+
+  <rect x="585" y="990" width="430" height="62" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="800" y="1016" text-anchor="middle" class="label">DELETE /api/books</text>
+  <text x="800" y="1038" text-anchor="middle" class="detail">delete a book and its related chunks</text>
+
+  <rect x="1092" y="990" width="430" height="62" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="1307" y="1016" text-anchor="middle" class="label">Sign out</text>
+  <text x="1307" y="1038" text-anchor="middle" class="detail">Supabase clears session → return to login</text>
+</svg>
